@@ -1,0 +1,114 @@
+from flask import Flask, render_template, request, jsonify
+import os
+import json
+import uuid
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+
+UPLOAD_FOLDER = os.path.join('static', 'files')
+TEXT_STORAGE = 'texty.json'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'ogg'}
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+# Načítanie textov
+def load_texts():
+    if os.path.exists(TEXT_STORAGE):
+        with open(TEXT_STORAGE, 'r', encoding='utf-8') as f:
+            items = json.load(f)
+            # Pridaj id ak chýba
+            for item in items:
+                if "id" not in item:
+                    item["id"] = str(uuid.uuid4())
+            return items
+    return []
+
+TEXT_ITEMS = load_texts()
+
+def save_texts():
+    with open(TEXT_STORAGE, 'w', encoding='utf-8') as f:
+        json.dump(TEXT_ITEMS, f, ensure_ascii=False, indent=2)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/admin')
+def admin():
+    return render_template('admin.html')
+
+@app.route('/upload', methods=['POST'])
+def upload():
+    uploaded_files = request.files.getlist("files[]")
+    texts = request.form.getlist("texts[]")
+    saved_items = []
+
+    for file in uploaded_files:
+        if file and allowed_file(file.filename):
+            filename = secure_filename(file.filename)
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+            filetype = 'video' if filename.lower().endswith(('mp4', 'webm', 'ogg')) else 'image'
+            saved_items.append({
+                "type": filetype,
+                "data": f"/static/files/{filename}"
+            })
+
+    for text in texts:
+        if text.strip():
+            text_item = {
+                "id": str(uuid.uuid4()),
+                "type": "text",
+                "data": text.strip()
+            }
+            TEXT_ITEMS.append(text_item)
+            saved_items.append(text_item)
+
+    save_texts()
+    return jsonify(saved_items)
+
+@app.route('/files')
+def list_files():
+    result = list(TEXT_ITEMS)
+    for fname in os.listdir(UPLOAD_FOLDER):
+        if allowed_file(fname):
+            ext = fname.rsplit('.', 1)[1].lower()
+            typ = 'video' if ext in ['mp4', 'webm', 'ogg'] else 'image'
+            result.append({
+                "type": typ,
+                "data": f"/static/files/{fname}"
+            })
+    return jsonify(result)
+
+@app.route('/delete', methods=['POST'])
+def delete():
+    data = request.json
+
+    if 'filename' in data:
+        filepath = os.path.join(UPLOAD_FOLDER, data['filename'])
+        if os.path.exists(filepath):
+            os.remove(filepath)
+            return jsonify(success=True)
+
+    if 'id' in data:
+        global TEXT_ITEMS
+        before = len(TEXT_ITEMS)
+        TEXT_ITEMS = [t for t in TEXT_ITEMS if t.get("id") != data["id"]]
+        if len(TEXT_ITEMS) != before:
+            save_texts()
+            return jsonify(success=True)
+
+    return jsonify(success=False), 404
+
+
+
+
+
+if __name__ == '__main__':
+    # Run on your public IP (accessible from other devices)
+    app.run(host='10.10.6.25', port=5000, debug=True)

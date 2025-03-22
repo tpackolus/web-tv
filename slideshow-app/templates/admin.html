@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Admin Panel</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Quill Rich Text Editor CSS -->
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #111;
+      color: #f8f9fa;
+    }
+
+    #editor {
+      height: 150px;
+      background-color: white;
+      color: black;
+    }
+
+    .ql-toolbar.ql-snow {
+      background-color: #f8f9fa;
+    }
+
+    .preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .item {
+      background-color: #1c1c1c;
+      border-radius: 8px;
+      padding: 1rem;
+      box-shadow: 0 0 10px rgba(255,255,255,0.05);
+    }
+
+    .item img, .item video {
+      max-width: 100%;
+      height: auto;
+      border-radius: 5px;
+    }
+
+    .delete-btn {
+      background: #dc3545;
+      color: white;
+      border: none;
+      margin-top: 0.5rem;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body class="p-4">
+  <div class="container">
+    <h1 class="text-center mb-4">🛠️ Admin Panel</h1>
+
+    <form id="uploadForm" class="bg-dark p-4 rounded shadow">
+      <div class="mb-3">
+        <label class="form-label">Obrázky alebo videá:</label>
+        <input type="file" class="form-control" id="fileInput" multiple accept="image/*,video/*" />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Textová správa:</label>
+        <div id="editor"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Nahrať</button>
+    </form>
+
+    <div class="preview" id="previewList"></div>
+  </div>
+
+  <!-- JS Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+  <script>
+    const uploadForm = document.getElementById('uploadForm');
+    const fileInput = document.getElementById('fileInput');
+    const previewList = document.getElementById('previewList');
+
+    const quill = new Quill('#editor', {
+      theme: 'snow',
+      placeholder: 'Napíš správu...',
+      modules: {
+        toolbar: [
+          ['bold', 'italic', 'underline'],
+          [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+          ['link', 'clean']
+        ]
+      }
+    });
+
+    async function fetchFiles() {
+      const response = await fetch('/files');
+      const data = await response.json();
+      renderPreview(data);
+    }
+
+    function renderPreview(items) {
+      previewList.innerHTML = '';
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'item';
+
+        if (item.type === 'text') {
+          div.innerHTML = item.data;
+        } else if (item.type === 'image') {
+          div.innerHTML = `<img src="${item.data}" alt="Obrázok">`;
+        } else if (item.type === 'video') {
+          div.innerHTML = `<video src="${item.data}" controls></video>`;
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'delete-btn';
+        delBtn.innerText = 'Vymazať';
+
+        // Media file
+        if (item.data && item.data.startsWith("/static/files/")) {
+          const filename = item.data.split('/').pop();
+          delBtn.onclick = async () => {
+            await fetch('/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ filename })
+            });
+            fetchFiles();
+          };
+        }
+
+        // Text item with id
+        if (item.type === 'text' && item.id) {
+          delBtn.onclick = async () => {
+            await fetch('/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: item.id })
+            });
+            fetchFiles();
+          };
+        }
+
+        div.appendChild(delBtn);
+        previewList.appendChild(div);
+      });
+    }
+
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData();
+      const files = fileInput.files;
+      for (const file of files) {
+        formData.append('files[]', file);
+      }
+
+      const textValue = quill.root.innerHTML.trim();
+      if (textValue && textValue !== '<p><br></p>') {
+        formData.append('texts[]', textValue);
+      }
+
+      const response = await fetch('/upload', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (response.ok) {
+        fileInput.value = '';
+        quill.setText('');
+        fetchFiles();
+      }
+    });
+
+    fetchFiles();
+  </script>
+</body>
+</html>

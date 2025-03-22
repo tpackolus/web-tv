@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Media Slideshow</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: sans-serif;
+      background: black;
+      color: white;
+      overflow: hidden;
+    }
+
+    .slide-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide-content {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slide-content.visible {
+      opacity: 1;
+    }
+
+    img, video {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    .text-slide p {
+      font-size: 4vw;
+      padding: 2vw;
+      margin: 0;
+      color: white;
+      text-align: center;
+    }
+
+    .countdown, .reload-timer {
+      position: absolute;
+      font-size: 1.5vw;
+      background-color: rgba(0,0,0,0.5);
+      padding: 0.5em 1em;
+      border-radius: 10px;
+      z-index: 10;
+    }
+
+    .countdown {
+      bottom: 20px;
+      right: 30px;
+    }
+
+    .reload-timer {
+      top: 20px;
+      right: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <div id="slideContent" class="slide-content"></div>
+    <div class="countdown" id="countdown">10</div>
+    <div class="reload-timer" id="reloadTimer">30:00</div>
+  </div>
+
+  <script>
+    let files = [];
+    let slideIndex = 0;
+    const defaultDuration = 10000;
+    const refreshInterval = 30 * 60 * 1000;
+    let reloadTime = refreshInterval / 1000;
+
+    const slideContent = document.getElementById('slideContent');
+    const countdownElement = document.getElementById('countdown');
+    const reloadTimerElement = document.getElementById('reloadTimer');
+
+    async function fetchContentAndStart() {
+      try {
+        const response = await fetch('/files');
+        files = await response.json();
+
+        if (files.length === 0) {
+          slideContent.innerHTML = `<div class="text-slide"><p>Žiadny obsah nie je dostupný.</p></div>`;
+          countdownElement.style.display = 'none';
+          reloadTimerElement.style.display = 'none';
+          return;
+        }
+
+        startSlideshow();
+      } catch (err) {
+        slideContent.innerHTML = `<div class="text-slide"><p>Chyba pri načítaní obsahu.</p></div>`;
+      }
+    }
+
+    function startSlideshow() {
+      showSlide();
+
+      setInterval(() => {
+        reloadTime--;
+        const min = String(Math.floor(reloadTime / 60)).padStart(2, '0');
+        const sec = String(reloadTime % 60).padStart(2, '0');
+        reloadTimerElement.textContent = `${min}:${sec}`;
+      }, 1000);
+
+      setTimeout(() => location.reload(), refreshInterval);
+    }
+
+    function showSlide() {
+      if (files.length === 0) return;
+
+      const item = files[slideIndex];
+      slideContent.classList.remove("visible");
+
+      setTimeout(() => {
+        let html = '';
+        let isVideo = false;
+
+        if (item.type === 'text') {
+          html = `<div class="text-slide"><p>${item.data}</p></div>`;
+        } else if (item.type === 'image') {
+          html = `<img src="${item.data}" alt="Slide Image">`;
+        } else if (item.type === 'video') {
+          html = `<video id="videoSlide" src="${item.data}" autoplay muted playsinline></video>`;
+          isVideo = true;
+        }
+
+        slideContent.innerHTML = html;
+        slideContent.classList.add("visible");
+
+        if (isVideo) {
+          const video = document.getElementById('videoSlide');
+          video.onended = () => {
+            slideIndex = (slideIndex + 1) % files.length;
+            showSlide();
+          };
+        } else {
+          let countdownTime = defaultDuration / 1000;
+          countdownElement.textContent = countdownTime;
+          const countdownInterval = setInterval(() => {
+            countdownTime--;
+            countdownElement.textContent = countdownTime;
+          }, 1000);
+
+          setTimeout(() => {
+            clearInterval(countdownInterval);
+            slideIndex = (slideIndex + 1) % files.length;
+            showSlide();
+          }, defaultDuration);
+        }
+      }, 300);
+    }
+
+    fetchContentAndStart();
+  </script>
+</body>
+</html>
