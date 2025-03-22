@@ -1,3 +1,4 @@
+
 from flask import Flask, render_template, request, jsonify
 import os
 import json
@@ -13,12 +14,10 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'ogg'}
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-# Načítanie textov
 def load_texts():
     if os.path.exists(TEXT_STORAGE):
         with open(TEXT_STORAGE, 'r', encoding='utf-8') as f:
             items = json.load(f)
-            # Pridaj id ak chýba
             for item in items:
                 if "id" not in item:
                     item["id"] = str(uuid.uuid4())
@@ -42,6 +41,19 @@ def index():
 def admin():
     return render_template('admin.html')
 
+@app.route('/files')
+def list_files():
+    result = list(TEXT_ITEMS)
+    for fname in os.listdir(UPLOAD_FOLDER):
+        if allowed_file(fname):
+            ext = fname.rsplit('.', 1)[1].lower()
+            typ = 'video' if ext in ['mp4', 'webm', 'ogg'] else 'image'
+            result.append({
+                "type": typ,
+                "data": f"/static/files/{fname}"
+            })
+    return jsonify(result)
+
 @app.route('/upload', methods=['POST'])
 def upload():
     uploaded_files = request.files.getlist("files[]")
@@ -61,29 +73,12 @@ def upload():
 
     for text in texts:
         if text.strip():
-            text_item = {
-                "id": str(uuid.uuid4()),
-                "type": "text",
-                "data": text.strip()
-            }
+            text_item = {"id": str(uuid.uuid4()), "type": "text", "data": text.strip()}
             TEXT_ITEMS.append(text_item)
             saved_items.append(text_item)
 
     save_texts()
     return jsonify(saved_items)
-
-@app.route('/files')
-def list_files():
-    result = list(TEXT_ITEMS)
-    for fname in os.listdir(UPLOAD_FOLDER):
-        if allowed_file(fname):
-            ext = fname.rsplit('.', 1)[1].lower()
-            typ = 'video' if ext in ['mp4', 'webm', 'ogg'] else 'image'
-            result.append({
-                "type": typ,
-                "data": f"/static/files/{fname}"
-            })
-    return jsonify(result)
 
 @app.route('/delete', methods=['POST'])
 def delete():
@@ -105,10 +100,5 @@ def delete():
 
     return jsonify(success=False), 404
 
-
-
-
-
 if __name__ == '__main__':
-    # Run on your public IP (accessible from other devices)
     app.run(host='10.10.6.25', port=5000, debug=True)

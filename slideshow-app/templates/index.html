@@ -1,90 +1,20 @@
+
 <!DOCTYPE html>
 <html lang="sk">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Media Slideshow</title>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      font-family: sans-serif;
-      background: black;
-      color: white;
-      overflow: hidden;
-    }
-
-    .slide-container {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-    }
-
-    .slide-content {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      top: 0;
-      left: 0;
-      opacity: 0;
-      transition: opacity 1s ease-in-out;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .slide-content.visible {
-      opacity: 1;
-    }
-
-    img, video {
-      max-width: 90%;
-      max-height: 90%;
-      object-fit: contain;
-      border-radius: 10px;
-    }
-
-    .text-slide p {
-      font-size: 4vw;
-      padding: 2vw;
-      margin: 0;
-      color: white;
-      text-align: center;
-    }
-
-    .countdown, .reload-timer, .clock {
-      position: absolute;
-      font-size: 1.5vw;
-      background-color: rgba(0,0,0,0.5);
-      padding: 0.5em 1em;
-      border-radius: 10px;
-      z-index: 10;
-    }
-
-    .countdown {
-      bottom: 20px;
-      right: 30px;
-    }
-
-    .reload-timer {
-      top: 20px;
-      right: 30px;
-    }
-
-    .clock {
-      top: 20px;
-      left: 30px;
-    }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <div class="slide-container">
     <div id="slideContent" class="slide-content"></div>
-    <div class="clock" id="clock">--:--:--</div>
-    <div class="reload-timer" id="reloadTimer">30:00</div>
-    <div class="countdown" id="countdown">10</div>
+    <div class="info-box clock" id="clock">--:--:--</div>
+    <div class="info-box reload-timer" id="reloadTimer">30:00</div>
+    <div class="info-box countdown" id="countdown">10</div>
+    <div class="info-box slide-count" id="slideCount">-- / --</div>
+    <div class="info-box content-type" id="contentType">🖼️ Obrázok</div>
   </div>
 
   <script>
@@ -98,6 +28,8 @@
     const countdownElement = document.getElementById('countdown');
     const reloadTimerElement = document.getElementById('reloadTimer');
     const clockElement = document.getElementById('clock');
+    const slideCountElement = document.getElementById('slideCount');
+    const contentTypeElement = document.getElementById('contentType');
 
     async function fetchContentAndStart() {
       try {
@@ -128,7 +60,6 @@
       }, 1000);
 
       setInterval(updateClock, 1000);
-
       setTimeout(() => location.reload(), refreshInterval);
     }
 
@@ -138,16 +69,21 @@
       const item = files[slideIndex];
       slideContent.classList.remove("visible");
 
+      slideCountElement.textContent = `${slideIndex + 1} / ${files.length}`;
+
       setTimeout(() => {
         let html = '';
         let isVideo = false;
 
         if (item.type === 'text') {
           html = `<div class="text-slide"><p>${item.data}</p></div>`;
+          contentTypeElement.textContent = '✏️ Text';
         } else if (item.type === 'image') {
           html = `<img src="${item.data}" alt="Slide Image">`;
+          contentTypeElement.textContent = '🖼️ Obrázok';
         } else if (item.type === 'video') {
           html = `<video id="videoSlide" src="${item.data}" autoplay muted playsinline></video>`;
+          contentTypeElement.textContent = '🎬 Video';
           isVideo = true;
         }
 

@@ -1,0 +1,83 @@
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: sans-serif;
+    background: black;
+    color: white;
+    overflow: hidden;
+  }
+  
+  .slide-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+  }
+  
+  .slide-content {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transition: opacity 1s ease-in-out;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .slide-content.visible {
+    opacity: 1;
+  }
+  
+  img, video {
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+    border-radius: 10px;
+  }
+  
+  .text-slide p {
+    font-size: 4vw;
+    padding: 2vw;
+    margin: 0;
+    color: white;
+    text-align: center;
+  }
+  
+  .info-box {
+    position: absolute;
+    font-size: 1.5vw;
+    background-color: rgba(0,0,0,0.5);
+    padding: 0.5em 1em;
+    border-radius: 10px;
+    z-index: 10;
+  }
+  
+  .clock {
+    top: 20px;
+    left: 30px;
+  }
+  
+  .reload-timer {
+    top: 20px;
+    right: 30px;
+  }
+  
+  .countdown {
+    bottom: 20px;
+    right: 30px;
+  }
+  
+  .slide-count {
+    bottom: 20px;
+    left: 30px;
+  }
+  
+  .content-type {
+    bottom: 70px;
+    left: 30px;
+  }

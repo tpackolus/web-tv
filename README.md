@@ -1,50 +1,67 @@
 
-# 🖼️ Slideshow Web App with Admin Panel
+# 🖼️ Slideshow Web App (Flask)
 
-This is a simple Flask-based web application that allows uploading and displaying **images, videos, GIFs, and formatted text** as a fullscreen slideshow. It includes an **admin interface** for managing content.
+This is a Flask-based web application that runs a fullscreen slideshow displaying uploaded images, videos, and formatted text.
+
+---
+
+## 🌐 Access
+
+Once the server is running, visit:
+
+**[http://10.10.6.25](http://10.10.6.25)**  
+(*no port needed if using NGINX reverse proxy*)
 
 ---
 
 ## 🚀 Features
 
-- ✅ Fullscreen responsive slideshow (`index.html`)
-- ⌛ 10s display for images/text, videos play until finished
-- ⏱ Countdown timer for current slide and page reload
-- 🔄 Automatic page refresh every 30 minutes
-- 🖤 Dark-themed Admin Panel (`/admin`)
-- 📝 Upload formatted text with [Quill.js](https://quilljs.com)
-- 📸 Upload multiple images/videos
-- ❌ Delete media and text from admin
-- 💾 Texts stored in `texty.json`
-- 🔐 Flask backend with `/files`, `/upload`, `/delete` endpoints
+- Fullscreen slideshow at `/`
+- Upload via admin panel at `/admin`
+- Shows:
+  - 🖼️ Images (`.jpg`, `.png`, `.gif`, `.webp`)
+  - 🎬 Videos (`.mp4`, `.webm`, `.ogg`)
+  - ✏️ Rich text content
+- Slide duration:
+  - Images/Text: 10s
+  - Videos: plays full length
+- Countdown to next slide
+- Auto page refresh every 30 minutes
+- Displays:
+  - current time/date (top-left)
+  - slide counter (bottom-left)
+  - content type (bottom-left)
+  - time to reload (top-right)
+  - time to next slide (bottom-right)
 
 ---
 
 ## 📁 Project Structure
 
 ```
-project/
+slideshow_app/
 │
-├── app.py                 # Flask backend
-├── texty.json             # Stored formatted texts (created automatically)
-│
-├── templates/
-│   ├── index.html         # Slideshow viewer
-│   └── admin.html         # Admin panel
+├── app.py
+├── texty.json                # Stored rich text content
 │
 ├── static/
-│   └── files/             # Uploaded media (images, videos)
+│   ├── css/
+│   │   └── style.css         # Styling
+│   └── files/                # Uploaded media
+│
+└── templates/
+    └── index.html            # Main slideshow page
 ```
 
 ---
 
-## ⚙️ Setup Instructions
+## ⚙️ Installation
 
-### 1. Clone or Download
+### 1. Clone & enter project
 
 ```bash
-git clone <your-repo-url>
-cd project
+git clone <repo-url>
+cd slideshow_app
 ```
 
 ### 2. Create virtual environment
@@ -60,54 +77,28 @@ source venv/bin/activate
 pip install flask
 ```
 
-### 4. Run the app
+### 4. Run Flask app
 
 ```bash
 python app.py
 ```
 
-Then open in your browser:
-
-- [http://localhost:5000/](http://localhost:5000/) → slideshow
-- [http://localhost:5000/admin](http://localhost:5000/admin) → admin panel
+> Visit [http://10.10.6.25:5000](http://10.10.6.25:5000) or set up NGINX to serve it on port 80.
 
 ---
 
-## 🔧 Configuration
+## ✅ Optional: Use NGINX to remove :5000
 
-If you're deploying to a server, you can modify `app.py`:
-
-```python
-app.run(host='0.0.0.0', port=5000, debug=False)
-```
-
-Make sure your firewall allows the port.
-
----
-
-## 🔐 Optional Improvements
-
-- Add password protection for `/admin`
-- Store metadata (title, author, time)
-- Convert to database (SQLite or PostgreSQL)
-- Add drag & drop or image previews
-
----
-
-## 📸 Supported Formats
-
-- Images: `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`
-- Videos: `.mp4`, `.webm`, `.ogg`
-- Text: HTML formatted using Quill.js
+Set up NGINX reverse proxy to map `http://10.10.6.25` to `http://localhost:5000`.
 
 ---
 
 ## 📃 License
 
-MIT License – feel free to modify and use!
+MIT – free to use and modify.
 
 ---
 
-## 👨‍💻 Authors
+## 👨‍💻 Author
 
-Made with ❤️ using Flask, HTML, JS and Bootstrap.
+Created with ❤️ for internal slideshow use over LAN.
