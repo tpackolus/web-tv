@@ -54,7 +54,7 @@
       text-align: center;
     }
 
-    .countdown, .reload-timer {
+    .countdown, .reload-timer, .clock {
       position: absolute;
       font-size: 1.5vw;
       background-color: rgba(0,0,0,0.5);
@@ -72,13 +72,19 @@
       top: 20px;
       right: 30px;
     }
+
+    .clock {
+      top: 20px;
+      left: 30px;
+    }
   </style>
 </head>
 <body>
   <div class="slide-container">
     <div id="slideContent" class="slide-content"></div>
-    <div class="countdown" id="countdown">10</div>
+    <div class="clock" id="clock">--:--:--</div>
     <div class="reload-timer" id="reloadTimer">30:00</div>
+    <div class="countdown" id="countdown">10</div>
   </div>
 
   <script>
@@ -91,6 +97,7 @@
     const slideContent = document.getElementById('slideContent');
     const countdownElement = document.getElementById('countdown');
     const reloadTimerElement = document.getElementById('reloadTimer');
+    const clockElement = document.getElementById('clock');
 
     async function fetchContentAndStart() {
       try {
@@ -119,6 +126,8 @@
         const sec = String(reloadTime % 60).padStart(2, '0');
         reloadTimerElement.textContent = `${min}:${sec}`;
       }, 1000);
+
+      setInterval(updateClock, 1000);
 
       setTimeout(() => location.reload(), refreshInterval);
     }
@@ -166,6 +175,13 @@
           }, defaultDuration);
         }
       }, 300);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const date = now.toLocaleDateString('sk-SK');
+      const time = now.toLocaleTimeString('sk-SK');
+      clockElement.textContent = `${date} ${time}`;
     }
 
     fetchContentAndStart();
