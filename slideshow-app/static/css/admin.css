@@ -1,0 +1,45 @@
+body {
+    background-color: #111;
+    color: #f8f9fa;
+  }
+  
+  #editor {
+    height: 150px;
+    background-color: white;
+    color: black;
+  }
+  
+  .ql-toolbar.ql-snow {
+    background-color: #f8f9fa;
+  }
+  
+  .preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  
+  .item {
+    background-color: #1c1c1c;
+    border-radius: 8px;
+    padding: 1rem;
+    box-shadow: 0 0 10px rgba(255,255,255,0.05);
+  }
+  
+  .item img,
+  .item video {
+    max-width: 100%;
+    height: auto;
+    border-radius: 5px;
+  }
+  
+  .delete-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    margin-top: 0.5rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border-radius: 5px;
+  }
