@@ -1,4 +1,3 @@
-
 from flask import Flask, render_template, request, jsonify
 import os
 import json
@@ -9,10 +8,24 @@ app = Flask(__name__)
 
 UPLOAD_FOLDER = os.path.join('static', 'files')
 TEXT_STORAGE = 'texty.json'
+DURATION_STORAGE = 'durations.json'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'ogg'}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+# Load and save durations
+def load_durations():
+    if os.path.exists(DURATION_STORAGE):
+        with open(DURATION_STORAGE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return {}
+
+def save_durations(data):
+    with open(DURATION_STORAGE, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+FILE_DURATIONS = load_durations()
 
 def load_texts():
     if os.path.exists(TEXT_STORAGE):
@@ -50,35 +63,61 @@ def list_files():
             typ = 'video' if ext in ['mp4', 'webm', 'ogg'] else 'image'
             result.append({
                 "type": typ,
-                "data": f"/static/files/{fname}"
+                "data": f"/static/files/{fname}",
+                "duration": FILE_DURATIONS.get(fname)
             })
     return jsonify(result)
 
 @app.route('/upload', methods=['POST'])
 def upload():
     uploaded_files = request.files.getlist("files[]")
+    durations = request.form.getlist("durations[]")
     texts = request.form.getlist("texts[]")
     saved_items = []
 
-    for file in uploaded_files:
+    for index, file in enumerate(uploaded_files):
         if file and allowed_file(file.filename):
             filename = secure_filename(file.filename)
             filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
             file.save(filepath)
-            filetype = 'video' if filename.lower().endswith(('mp4', 'webm', 'ogg')) else 'image'
-            saved_items.append({
+
+            ext = filename.rsplit('.', 1)[1].lower()
+            filetype = 'video' if ext in ['mp4', 'webm', 'ogg'] else 'image'
+
+            if filetype == 'image' and index < len(durations):
+                FILE_DURATIONS[filename] = int(durations[index])
+
+            item = {
                 "type": filetype,
-                "data": f"/static/files/{filename}"
-            })
+                "data": f"/static/files/{filename}",
+                "duration": FILE_DURATIONS.get(filename)
+            }
+            saved_items.append(item)
 
     for text in texts:
         if text.strip():
-            text_item = {"id": str(uuid.uuid4()), "type": "text", "data": text.strip()}
+            text_item = {
+                "id": str(uuid.uuid4()),
+                "type": "text",
+                "data": text.strip()
+            }
             TEXT_ITEMS.append(text_item)
             saved_items.append(text_item)
 
     save_texts()
+    save_durations(FILE_DURATIONS)
     return jsonify(saved_items)
+
+@app.route('/update-duration', methods=['POST'])
+def update_duration():
+    data = request.json
+    filename = data.get("filename")
+    duration = data.get("duration")
+    if filename and isinstance(duration, int):
+        FILE_DURATIONS[filename] = duration
+        save_durations(FILE_DURATIONS)
+        return jsonify(success=True)
+    return jsonify(success=False), 400
 
 @app.route('/delete', methods=['POST'])
 def delete():
@@ -88,6 +127,8 @@ def delete():
         filepath = os.path.join(UPLOAD_FOLDER, data['filename'])
         if os.path.exists(filepath):
             os.remove(filepath)
+            FILE_DURATIONS.pop(data['filename'], None)
+            save_durations(FILE_DURATIONS)
             return jsonify(success=True)
 
     if 'id' in data:
@@ -101,4 +142,4 @@ def delete():
     return jsonify(success=False), 404
 
 if __name__ == '__main__':
-    app.run(host='10.10.6.25', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)

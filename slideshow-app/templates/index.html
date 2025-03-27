@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="sk">
 <head>
@@ -20,7 +19,7 @@
   <script>
     let files = [];
     let slideIndex = 0;
-    const defaultDuration = 20000;
+    const defaultDuration = 10000;
     const refreshInterval = 30 * 60 * 1000;
     let reloadTime = refreshInterval / 1000;
 
@@ -68,7 +67,6 @@
 
       const item = files[slideIndex];
       slideContent.classList.remove("visible");
-
       slideCountElement.textContent = `${slideIndex + 1} / ${files.length}`;
 
       setTimeout(() => {
@@ -97,7 +95,8 @@
             showSlide();
           };
         } else {
-          let countdownTime = defaultDuration / 1000;
+          let duration = item.duration ? parseInt(item.duration) * 1000 : defaultDuration;
+          let countdownTime = duration / 1000;
           countdownElement.textContent = countdownTime;
           const countdownInterval = setInterval(() => {
             countdownTime--;
@@ -108,7 +107,7 @@
             clearInterval(countdownInterval);
             slideIndex = (slideIndex + 1) % files.length;
             showSlide();
-          }, defaultDuration);
+          }, duration);
         }
       }, 300);
     }
