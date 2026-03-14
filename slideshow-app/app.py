@@ -13,6 +13,7 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'ogg'}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024  # 200 MB limit
 
 # Load and save durations
 def load_durations():
@@ -73,6 +74,7 @@ def upload():
     uploaded_files = request.files.getlist("files[]")
     durations = request.form.getlist("durations[]")
     texts = request.form.getlist("texts[]")
+    text_durations = request.form.getlist("text_durations[]")
     saved_items = []
 
     for index, file in enumerate(uploaded_files):
@@ -94,12 +96,17 @@ def upload():
             }
             saved_items.append(item)
 
-    for text in texts:
+    for i, text in enumerate(texts):
         if text.strip():
+            try:
+                duration = int(text_durations[i]) if i < len(text_durations) else 10
+            except (ValueError, IndexError):
+                duration = 10
             text_item = {
                 "id": str(uuid.uuid4()),
                 "type": "text",
-                "data": text.strip()
+                "data": text.strip(),
+                "duration": duration
             }
             TEXT_ITEMS.append(text_item)
             saved_items.append(text_item)
@@ -111,12 +118,22 @@ def upload():
 @app.route('/update-duration', methods=['POST'])
 def update_duration():
     data = request.json
-    filename = data.get("filename")
     duration = data.get("duration")
+
+    filename = data.get("filename")
     if filename and isinstance(duration, int):
         FILE_DURATIONS[filename] = duration
         save_durations(FILE_DURATIONS)
         return jsonify(success=True)
+
+    text_id = data.get("id")
+    if text_id and isinstance(duration, int):
+        for item in TEXT_ITEMS:
+            if item.get("id") == text_id:
+                item["duration"] = duration
+                save_texts()
+                return jsonify(success=True)
+
     return jsonify(success=False), 400
 
 @app.route('/delete', methods=['POST'])
